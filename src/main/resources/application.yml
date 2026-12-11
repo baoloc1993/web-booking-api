@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: api
+  datasource:
+    url: ${DATABASE_URL}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      # Vòng 22: nới multipart chung lên 11MB (10MB ảnh v2 + phần đầu multipart). v1 vẫn giữ 5MB
+      # bằng phép kiểm MAX_SIZE_BYTES trong UploadController v1.
+      max-file-size: 11MB
+      max-request-size: 11MB
+
+server:
+  port: 8080
+  tomcat:
+    # Vòng 22: body quá cỡ vượt ngưỡng swallow (mặc định 2MB) làm Tomcat cắt kết nối -> proxy báo 502.
+    # Đặt > giới hạn upload để lỗi về đúng 400 JSON.
+    max-swallow-size: 12MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  cors:
+    allowed-origin: ${APP_URL:http://localhost:5173}
+  admin:
+    # Fallback CHỈ để local/test không phải set env var mỗi lần chạy — production BẮT
+    # BUỘC set ADMIN_USERNAME/ADMIN_PASSWORD thật (context/PRODUCTION-READY.md, vòng 4).
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:CHANGE_ME_IN_PROD}
+  upload:
+    # Ảnh admin upload (vòng 4) — KHÁC static/images/ (đóng cứng trong jar lúc build),
+    # thư mục này ghi được lúc chạy, cần mount volume ngoài container để không mất khi
+    # container restart (deployment/local, deployment/production docker-compose.yml).
+    dir: ${UPLOAD_DIR:./data/uploads}
